@@ -1,0 +1,840 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Sorting Visualizer — All Algorithms (Enhanced)</title>
+<style>
+  :root{
+    --bg:#071022; --card:#0b1420; --text:#e6eef6; --muted:#94a3b8;
+    --accent1:#06b6d4; --accent2:#7c3aed; --good:#34d399; --danger:#fb7185;
+    --glass: rgba(255,255,255,0.03);
+    --panel-bg: rgba(255,255,255,0.02);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial;background:linear-gradient(180deg,#041226 0,#071428 100%);color:var(--text);min-height:100vh}
+  .topbar{display:flex;align-items:center;gap:12px;padding:14px 18px}
+  .brand{font-weight:800;color:var(--accent1);font-size:18px}
+  .controls-right{margin-left:auto;display:flex;gap:8px;align-items:center}
+  .wrap{max-width:1200px;margin:8px auto;padding:12px;display:grid;grid-template-columns:1fr 380px;gap:16px}
+  .card{background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01)); padding:12px;border-radius:12px;box-shadow:0 8px 28px rgba(2,6,23,0.6)}
+  .top-stats{display:flex;gap:8px;flex-wrap:wrap}
+  .pill{background:var(--glass);padding:8px 12px;border-radius:999px;color:var(--muted);font-weight:700}
+  .visualizer{height:56vh; min-height:320px; border-radius:10px; padding:10px; overflow:hidden; display:flex; align-items:flex-end; background:linear-gradient(180deg, rgba(255,255,255,0.01), transparent)}
+  .bars{display:flex;align-items:flex-end;gap:6px;width:100%;height:100%}
+  .bar{position:relative;border-radius:6px; background:linear-gradient(180deg, rgba(6,182,212,0.12), rgba(6,182,212,0.04)); transition: height 220ms cubic-bezier(.2,.9,.2,1), transform 220ms, background 220ms; display:flex;align-items:flex-end;justify-content:center; overflow:visible}
+  .bar .num{position:absolute;left:50%;transform:translateX(-50%);font-weight:700;color:rgba(2,6,23,1);font-size:12px;pointer-events:none}
+  .bar.comparing{background:linear-gradient(90deg,#fef08a,#fb7185); transform: translateY(-6px) scale(1.02)}
+  .bar.swapping{background:linear-gradient(90deg,#60a5fa,#7c3aed); transform: translateY(-10px) scale(1.04)}
+  .bar.sorted{background:linear-gradient(90deg,#34d399,#059669); transform:none; box-shadow:0 6px 18px rgba(5,150,105,0.08)}
+  .controls{display:flex;flex-direction:column;gap:10px}
+  .row{display:flex;gap:8px;align-items:center}
+  input[type=text], select, textarea{padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--text);width:100%}
+  input[type=number]{padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);background:transparent;color:var(--text);width:110px}
+  .btn{padding:10px 12px;border-radius:10px;border:none;cursor:pointer}
+  .btn-primary{background:linear-gradient(90deg,var(--accent1),var(--accent2));color:#021018;font-weight:700}
+  .btn-ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--muted)}
+  .small{font-size:13px;color:var(--muted)}
+  .panel{background:var(--panel-bg);padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,0.02); overflow:auto}
+  .flex-between{display:flex;justify-content:space-between;align-items:center}
+  .controls-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .pseudocode{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, "Roboto Mono", monospace; font-size:13px; line-height:1.5; white-space:pre;}
+  .pc-line{padding:3px 6px;border-radius:6px}
+  .pc-line.active{background:linear-gradient(90deg, rgba(255,255,255,0.04), rgba(255,255,255,0.02)); color:var(--accent1); font-weight:700}
+  .explain{font-size:14px}
+  .controls-bottom{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}
+  .muted{color:var(--muted)}
+  @media (max-width:980px){ .wrap{grid-template-columns:1fr; padding:10px} .visualizer{height:44vh} .controls-right{display:none} }
+  
+  body.light{
+    --bg:#f6f9fc; --card:#fff; --text:#07111b; --muted:#475569; --panel-bg:#fff;
+  }
+  body.light{background:var(--bg);color:var(--text)}
+  footer { text-align:center; color:var(--muted); margin:10px 0; font-size:13px }
+  #algo {
+  background-color: #0b1420;
+  color: #06b6d4;              
+  border: 1px solid #06b6d4;
+  padding: 10px 14px;
+  border-radius: 12px;
+  font-weight: bold;
+}
+#algo option {
+  background-color: #0b1420;
+  color: #e6eef6;
+}
+
+</style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="brand">Sorting Visualizer — All Algorithms (Enhanced)</div>
+    <div class="controls-right">
+      <label class="muted small">Speed</label>
+      <input id="speedRange" type="range" min="20" max="800" value="180" style="width:140px"/>
+      <div class="pill" id="speedLabel">Delay: 180ms</div>
+      <button id="downloadBtn" class="btn btn-ghost">Download</button>
+      <button id="themeBtn" class="btn btn-ghost">Toggle Theme</button>
+    </div>
+  </div>
+
+  <div class="wrap">
+    
+    <div>
+      <div class="card" style="display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div style="font-weight:800">Visualizer</div>
+          <div class="top-stats">
+            <div class="pill">Comparisons: <span id="compCount">0</span></div>
+            <div class="pill">Writes/Swaps: <span id="swapCount">0</span></div>
+            <div class="pill">Step: <span id="stepIndex">0</span>/<span id="totalSteps">0</span></div>
+            <div class="pill">Status: <span id="status">Idle</span></div>
+          </div>
+        </div>
+
+        <div class="visualizer card" id="visualizer">
+          <div class="bars" id="bars"></div>
+        </div>
+
+        <div class="controls-bottom">
+          <button id="startBtn" class="btn btn-primary">Play</button>
+          <button id="pauseBtn" class="btn btn-ghost" disabled>Pause</button>
+          <button id="stepBackBtn" class="btn btn-ghost">Step Back</button>
+          <button id="stepFwdBtn" class="btn btn-ghost">Step</button>
+          <button id="resetBtn" class="btn btn-ghost">Reset</button>
+
+          <div style="margin-left:auto;display:flex;gap:8px;align-items:center">
+            <label class="muted small">Auto-play</label>
+            <input id="autoToggle" type="checkbox" checked />
+          </div>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr 360px;gap:12px">
+          <div class="panel" id="explainPanel">
+            <div style="font-weight:800;margin-bottom:6px">Explanation</div>
+            <div id="explainText" class="explain muted">No operation yet. Start the visualization to see step-by-step explanation and loop values.</div>
+            <div style="margin-top:8px" class="muted small">Current indices / loop values:</div>
+            <div id="indicesBox" class="muted small" style="margin-top:6px">-</div>
+          </div>
+
+          <div class="panel">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <div style="font-weight:800">Pseudocode</div>
+              <div class="small muted">Active line is highlighted</div>
+            </div>
+            <div id="pseudocodeBox" class="pseudocode" style="margin-top:8px">
+              
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer>Tip: Use the Step button to move one operation at a time — great for understanding loops and swaps.</footer>
+    </div>
+
+  
+    <div>
+      <div class="card controls">
+        <div style="font-weight:800">Controls & Input</div>
+
+        <div class="row" title="Enter comma-separated numbers (max 150)">
+          <input id="userArray" type="text" placeholder="Enter numbers, e.g. 5,3,8,1,4 (max 150)" />
+          <button id="setBtn" class="btn btn-primary">Set</button>
+        </div>
+
+        <div class="row">
+          <input id="sizeInp" type="number" min="5" max="150" value="30" />
+          <button id="randBtn" class="btn btn-ghost">Random</button>
+        </div>
+
+        <div class="row">
+          <select id="algo">
+            <option value="bubble">Bubble Sort</option>
+            <option value="selection">Selection Sort</option>
+            <option value="insertion">Insertion Sort</option>
+            <option value="merge">Merge Sort</option>
+            <option value="quick">Quick Sort</option>
+           
+          </select>
+        </div>
+
+        <div style="margin-top:6px;display:flex;gap:8px;align-items:center">
+          <div class="small">Time Complexity:</div>
+          <div id="complexityBox" class="small muted" style="margin-left:auto">Select algorithm to see complexity.</div>
+        </div>
+
+        <div style="margin-top:10px">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div class="small">Explain loops</div>
+            <label class="small muted"><input id="explainLoopToggle" type="checkbox" checked /> &nbsp;Show</label>
+          </div>
+        </div>
+
+        <div style="margin-top:10px">
+          <div style="font-weight:800;margin-bottom:6px">Advanced</div>
+          <div class="small muted">Max steps warning at: 250k</div>
+          <div style="margin-top:8px" class="small muted">Download / share the HTML after making changes.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+
+let ANIMATION_DELAY = 180; 
+const MAX_SAFE_STEPS = 250000; 
+
+
+let baseArray = [];
+let steps = []; 
+let stepIndex = 0; 
+let isPlaying = false;
+let isPaused = false;
+let comparisons = 0;
+let swaps = 0;
+let maxStepsWarnShown = false;
+let autoPlay = true;
+
+
+const barsEl = document.getElementById('bars');
+const compCountEl = document.getElementById('compCount');
+const swapCountEl = document.getElementById('swapCount');
+const startBtn = document.getElementById('startBtn');
+const pauseBtn = document.getElementById('pauseBtn');
+const resetBtn = document.getElementById('resetBtn');
+const stepBackBtn = document.getElementById('stepBackBtn');
+const stepFwdBtn = document.getElementById('stepFwdBtn');
+const stepIndexEl = document.getElementById('stepIndex');
+const totalStepsEl = document.getElementById('totalSteps');
+const statusEl = document.getElementById('status');
+const algoSelect = document.getElementById('algo');
+const complexityBox = document.getElementById('complexityBox');
+const setBtn = document.getElementById('setBtn');
+const randBtn = document.getElementById('randBtn');
+const sizeInp = document.getElementById('sizeInp');
+const userArrayInp = document.getElementById('userArray');
+const downloadBtn = document.getElementById('downloadBtn');
+const themeBtn = document.getElementById('themeBtn');
+const explainText = document.getElementById('explainText');
+const indicesBox = document.getElementById('indicesBox');
+const pseudocodeBox = document.getElementById('pseudocodeBox');
+const explainLoopToggle = document.getElementById('explainLoopToggle');
+const speedRange = document.getElementById('speedRange');
+const speedLabel = document.getElementById('speedLabel');
+const autoToggle = document.getElementById('autoToggle');
+
+
+const COMPLEX = {
+  bubble: 'Best: Ω(n) • Avg: Θ(n²) • Worst: O(n²) • Space: O(1)',
+  selection: 'Best/Avg/Worst: Θ(n²) • Space: O(1)',
+  insertion: 'Best: Ω(n) • Avg/Worst: Θ(n²) • Space: O(1)',
+  merge: 'Best/Avg/Worst: Θ(n log n) • Space: O(n)',
+  quick: 'Best/Avg: Θ(n log n) • Worst: O(n²) • Space: O(log n) avg',
+  heap: 'Best/Avg/Worst: Θ(n log n) • Space: O(1)',
+  shell: 'Depends (between O(n log n) and O(n²)) • Space: O(1)',
+  counting: 'Θ(n + k) where k = range of input values • Space: O(k)',
+  radix: 'Θ(d*(n + k)) where d = digits, k = base • Space: O(n + k)'
+};
+
+const PSEUDOCODE = {
+  bubble: [
+    "for i from 0 to n-2:",
+    "  for j from 0 to n-i-2:",
+    "    compare A[j] and A[j+1]",
+    "    if A[j] > A[j+1]:",
+    "      swap A[j], A[j+1]",
+    "  mark A[n-i-1] as sorted"
+  ],
+  selection: [
+    "for i from 0 to n-2:",
+    "  minIdx = i",
+    "  for j from i+1 to n-1:",
+    "    compare A[minIdx] and A[j]",
+    "    if A[j] < A[minIdx]: minIdx = j",
+    "  if minIdx != i: swap A[i], A[minIdx]",
+    "  mark A[i] as sorted"
+  ],
+  insertion: [
+    "for i from 1 to n-1:",
+    "  key = A[i]",
+    "  j = i-1",
+    "  while j >= 0 and A[j] > key:",
+    "    A[j+1] = A[j]  (shift right)",
+    "    j = j-1",
+    "  A[j+1] = key",
+    "mark all as sorted"
+  ],
+  merge: [
+    "function mergeSort(l, r):",
+    "  if l >= r: return",
+    "  m = (l+r)//2",
+    "  mergeSort(l, m)",
+    "  mergeSort(m+1, r)",
+    "  merge two halves by overwriting positions"
+  ],
+  quick: [
+    "function quickSort(l, r):",
+    "  if l < r:",
+    "    pivot = A[r]",
+    "    i = l",
+    "    for j from l to r-1:",
+    "      compare A[j] and pivot",
+    "      if A[j] < pivot: swap A[i], A[j]; i++",
+    "    swap A[i], A[r]",
+    "    quickSort(l, i-1); quickSort(i+1, r)"
+  ],
+  heap: [
+    "build max-heap (heapify bottom-up)",
+    "for i from n-1 down to 1:",
+    "  swap A[0], A[i]",
+    "  heapify(0) on reduced heap",
+    "mark A[i] as sorted each iteration"
+  ],
+  shell: [
+    "gap = n/2",
+    "while gap > 0:",
+    "  for i from gap to n-1:",
+    "    temp = A[i]",
+    "    j = i",
+    "    while j >= gap and A[j-gap] > temp:",
+    "      A[j] = A[j-gap] (shift)",
+    "      j -= gap",
+    "    A[j] = temp",
+    "  gap = gap/2",
+    "mark all as sorted"
+  ],
+  counting: [
+    "ensure all numbers >= 0",
+    "count occurrences into count[]",
+    "overwrite A by iterating counts from 0..k",
+    "mark all as sorted"
+  ],
+  radix: [
+    "ensure all numbers >= 0",
+    "for exp = 1; max/exp > 0; exp *= 10:",
+    "  stable-counting-pass on digits at exp",
+    "overwrite A with output of pass",
+    "mark all as sorted"
+  ]
+};
+
+
+function sleep(ms){ return new Promise(r=>setTimeout(r, ms)); }
+function clamp(n,a,b){ return Math.max(a, Math.min(b, n)); }
+function resetState(){
+  steps = []; stepIndex = 0; isPlaying = false; isPaused = false; comparisons = 0; swaps = 0;
+  compCountEl.textContent = '0'; swapCountEl.textContent = '0'; stepIndexEl.textContent = '0'; totalStepsEl.textContent = '0';
+  pauseBtn.disabled = true; startBtn.disabled = false; statusEl.textContent = 'Idle';
+  explainText.textContent = 'No operation yet. Start the visualization to see step-by-step explanation and loop values.';
+  indicesBox.textContent = '-';
+  highlightPseudocode(null);
+}
+
+/* -------------------- Render Bars (responsive) -------------------- */
+function renderBars(arr){
+  barsEl.innerHTML = '';
+  if(!arr || arr.length===0) return;
+
+  const n = arr.length;
+  const absVals = arr.map(x=>Math.abs(x));
+  const maxVal = absVals.length ? Math.max(...absVals) : 1;
+  const scale = maxVal === 0 ? 1 : ( (barsEl.clientHeight - 20) / maxVal );
+  const containerWidth = barsEl.clientWidth || document.documentElement.clientWidth;
+  let widthPerBar = Math.floor((containerWidth - (n-1)*6) / n);
+  widthPerBar = clamp(widthPerBar, 6, 120);
+
+  for(let i=0;i<n;i++){
+    const b = document.createElement('div');
+    b.className = 'bar';
+    b.style.flex = '0 0 ' + widthPerBar + 'px';
+    const h = clamp(Math.abs(arr[i]) * scale, 6, barsEl.clientHeight - 10);
+    b.style.height = h + 'px';
+    const lbl = document.createElement('div');
+    lbl.className = 'num';
+    lbl.textContent = arr[i];
+    lbl.style.color = 'rgba(2,6,23,1)';
+    b.appendChild(lbl);
+    barsEl.appendChild(b);
+  }
+}
+
+
+function pushCompare(i,j){ steps.push({type:'compare', i, j}); }
+function pushSwap(i,j){ steps.push({type:'swap', i, j}); }
+function pushOverwrite(index,value){ steps.push({type:'overwrite', index, value}); }
+function pushMarkSorted(i){ steps.push({type:'markSorted', i}); }
+function pushInfo(text){ steps.push({type:'info', text}); }
+
+/* -------------------- Algorithms (generate steps only) -------------------- */
+function cloneArr(a){ return a.slice(); }
+
+function genBubble(a){
+  const arr = cloneArr(a);
+  const n = arr.length;
+  for(let i=0;i<n-1;i++){
+    for(let j=0;j<n-i-1;j++){
+      pushCompare(j,j+1);
+      if(arr[j] > arr[j+1]){
+        pushSwap(j,j+1);
+        const tmp = arr[j]; arr[j]=arr[j+1]; arr[j+1]=tmp;
+      }
+    }
+    pushMarkSorted(n-i-1);
+    if(explainLoopToggle.checked) pushInfo(`Completed outer iteration i=${i}, largest among first ${n-i} placed at ${n-i-1}`);
+  }
+  if(n>0) pushMarkSorted(0);
+}
+
+function genSelection(a){
+  const arr = cloneArr(a);
+  const n = arr.length;
+  for(let i=0;i<n-1;i++){
+    let minIdx = i;
+    for(let j=i+1;j<n;j++){
+      pushCompare(minIdx,j);
+      if(arr[j] < arr[minIdx]) minIdx = j;
+    }
+    if(minIdx !== i){
+      pushSwap(i,minIdx);
+      const tmp=arr[i]; arr[i]=arr[minIdx]; arr[minIdx]=tmp;
+    }
+    pushMarkSorted(i);
+    if(explainLoopToggle.checked) pushInfo(`Position ${i} fixed with value ${arr[i]}`);
+  }
+  if(n>0) pushMarkSorted(n-1);
+}
+
+function genInsertion(a){
+  const arr = cloneArr(a);
+  const n = arr.length;
+  for(let i=1;i<n;i++){
+    let key = arr[i];
+    let j = i-1;
+    pushInfo(`Start insertion for i=${i}, key=${key}`);
+    while(j>=0){
+      pushCompare(j,i);
+      if(arr[j] > key){
+        pushOverwrite(j+1,arr[j]);
+        arr[j+1]=arr[j];
+        j--;
+      } else break;
+    }
+    pushOverwrite(j+1,key);
+    if(explainLoopToggle.checked) pushInfo(`Inserted key=${key} at position ${j+1}`);
+  }
+  for(let i=0;i<n;i++) pushMarkSorted(i);
+}
+
+function genMerge(a){
+  const arr = cloneArr(a);
+  const n = arr.length;
+  function rec(l,r){
+    if(l>=r) return;
+    const m = Math.floor((l+r)/2);
+    rec(l,m); rec(m+1,r);
+    const left = arr.slice(l,m+1);
+    const right = arr.slice(m+1,r+1);
+    let i=0,j=0,k=l;
+    pushInfo(`Merging ranges [${l},${m}] and [${m+1},${r}]`);
+    while(i<left.length && j<right.length){
+      pushCompare(l+i, m+1+j);
+      if(left[i] <= right[j]){
+        pushOverwrite(k, left[i]); arr[k++]=left[i++]; 
+      } else {
+        pushOverwrite(k, right[j]); arr[k++]=right[j++]; 
+      }
+    }
+    while(i<left.length){ pushOverwrite(k, left[i]); arr[k++]=left[i++]; }
+    while(j<right.length){ pushOverwrite(k, right[j]); arr[k++]=right[j++]; }
+  }
+  rec(0,n-1);
+  for(let i=0;i<n;i++) pushMarkSorted(i);
+}
+
+function genQuick(a){
+  const arr = cloneArr(a);
+  const n = arr.length;
+  function partition(low,high){
+    const pivot = arr[high]; let i=low;
+    pushInfo(`Partitioning range [${low},${high}] with pivot=${pivot} at index ${high}`);
+    for(let j=low;j<high;j++){
+      pushCompare(j,high);
+      if(arr[j] < pivot){
+        pushSwap(i,j);
+        const t=arr[i]; arr[i]=arr[j]; arr[j]=t; i++;
+      }
+    }
+    if(i!==high){ pushSwap(i,high); const t=arr[i]; arr[i]=arr[high]; arr[high]=t; }
+    return i;
+  }
+  function rec(l,r){ if(l<r){ const p = partition(l,r); rec(l,p-1); rec(p+1,r); } }
+  rec(0,n-1);
+  for(let i=0;i<n;i++) pushMarkSorted(i);
+}
+
+function genHeap(a){
+  const arr = cloneArr(a);
+  const n = arr.length;
+  function heapify(nn,i){
+    let largest=i; const l=2*i+1, r=2*i+2;
+    if(l<nn){ pushCompare(l,largest); if(arr[l] > arr[largest]) largest = l; }
+    if(r<nn){ pushCompare(r,largest); if(arr[r] > arr[largest]) largest = r; }
+    if(largest !== i){
+      pushSwap(i,largest);
+      const tmp=arr[i]; arr[i]=arr[largest]; arr[largest]=tmp;
+      heapify(nn,largest);
+    }
+  }
+  for(let i=Math.floor(n/2)-1;i>=0;i--) heapify(n,i);
+  for(let i=n-1;i>0;i--){
+    pushSwap(0,i);
+    const tmp=arr[0]; arr[0]=arr[i]; arr[i]=tmp;
+    heapify(i,0);
+    pushMarkSorted(i);
+  }
+  if(n>0) pushMarkSorted(0);
+}
+
+function genShell(a){
+  const arr = cloneArr(a);
+  const n = arr.length;
+  let gap = Math.floor(n/2);
+  while(gap>0){
+    for(let i=gap;i<n;i++){
+      const temp = arr[i];
+      let j = i;
+      while(j>=gap){
+        pushCompare(j-gap,j);
+        if(arr[j-gap] > temp){
+          pushOverwrite(j, arr[j-gap]);
+          arr[j] = arr[j-gap];
+          j -= gap;
+        } else break;
+      }
+      pushOverwrite(j, temp); arr[j]=temp;
+    }
+    gap = Math.floor(gap/2);
+  }
+  for(let i=0;i<n;i++) pushMarkSorted(i);
+}
+
+function genCounting(a){
+  const arr = cloneArr(a);
+  const n = arr.length;
+  if(n===0) return;
+  const minv = Math.min(...arr);
+  if(minv < 0) throw new Error('Counting sort requires non-negative integers');
+  const maxv = Math.max(...arr);
+  const k = maxv + 1;
+  const count = new Array(k).fill(0);
+  for(let i=0;i<n;i++){ pushCompare(i,i); count[arr[i]]++; }
+  let idx=0;
+  for(let val=0; val<k; val++){
+    while ((count[val]--) > 0)
+{ pushOverwrite(idx, val); idx++; }
+  }
+  for(let i=0;i<n;i++) pushMarkSorted(i);
+}
+
+function genRadix(a){
+  const arr = cloneArr(a);
+  const n = arr.length;
+  if(n===0) return;
+  const minv = Math.min(...arr);
+  if(minv < 0) throw new Error('Radix sort requires non-negative integers');
+  let maxv = Math.max(...arr);
+  let exp=1;
+  while(Math.floor(maxv/exp) > 0){
+    const output = new Array(n).fill(0);
+    const count = new Array(10).fill(0);
+    for(let i=0;i<n;i++){ const d = Math.floor((arr[i]/exp)) % 10; pushCompare(i,i); count[d]++; }
+    for(let i=1;i<10;i++) count[i]+=count[i-1];
+    for(let i=n-1;i>=0;i--){ const d = Math.floor((arr[i]/exp)) % 10; const pos = --count[d]; output[pos]=arr[i]; }
+    for(let i=0;i<n;i++){ pushOverwrite(i, output[i]); arr[i] = output[i]; }
+    exp *= 10;
+  }
+  for(let i=0;i<n;i++) pushMarkSorted(i);
+}
+
+/* -------------------- Dispatcher -------------------- */
+function generateStepsForAlgo(name, arr){
+  steps = [];
+  switch(name){
+    case 'bubble': genBubble(arr); break;
+    case 'selection': genSelection(arr); break;
+    case 'insertion': genInsertion(arr); break;
+    case 'merge': genMerge(arr); break;
+    case 'quick': genQuick(arr); break;
+    case 'heap': genHeap(arr); break;
+    case 'shell': genShell(arr); break;
+    case 'counting': genCounting(arr); break;
+    case 'radix': genRadix(arr); break;
+    default: throw new Error('Unknown algorithm');
+  }
+}
+
+/* -------------------- Playback / Animation (with step control) -------------------- */
+async function playStepsAuto(initialArray){
+  if(steps.length === 0) return;
+  isPlaying = true; isPaused = false;
+  startBtn.disabled = true; pauseBtn.disabled = false;
+  statusEl.textContent = 'Sorting';
+  maxStepsWarnShown = false;
+
+  if(steps.length > MAX_SAFE_STEPS && !maxStepsWarnShown){
+    if(!confirm('This operation will generate a very large number of steps and may be slow. Continue?')){ resetState(); renderBars(baseArray); return; }
+    maxStepsWarnShown = true;
+  }
+
+  while(stepIndex < steps.length && isPlaying){
+    if(isPaused){ statusEl.textContent = 'Paused'; await sleep(50); continue; }
+    await runOneStepForward(initialArray);
+    if(!autoPlay) break; // stop if auto-play turned off
+    await sleep(ANIMATION_DELAY);
+  }
+
+  if(stepIndex >= steps.length){
+    statusEl.textContent = 'Completed'; isPlaying = false; startBtn.disabled = false; pauseBtn.disabled = true;
+  }
+}
+
+/* Run exactly one step forward (used by Play auto and Step button) */
+async function runOneStepForward(work){
+  if(stepIndex >= steps.length) return;
+  const op = steps[stepIndex];
+  stepIndex++;
+  stepIndexEl.textContent = stepIndex;
+  totalStepsEl.textContent = steps.length;
+
+  // clear previous compare/swap classes
+  const bars = barsEl.children;
+  for(let k=0;k<bars.length;k++) bars[k].classList.remove('comparing','swapping');
+
+  if(op.type === 'compare'){
+    comparisons++; compCountEl.textContent = comparisons;
+    const a = bars[op.i], b = bars[op.j];
+    if(a) a.classList.add('comparing');
+    if(b) b.classList.add('comparing');
+    explainText.textContent = `Comparing indices ${op.i} and ${op.j}: values ${work[op.i]} and ${work[op.j]}.`;
+    indicesBox.textContent = `i=${op.i}, j=${op.j}`;
+    highlightPseudocodeForOp('compare', op);
+  } else if(op.type === 'swap'){
+    swaps++; swapCountEl.textContent = swaps;
+    const a = bars[op.i], b = bars[op.j];
+    if(a) a.classList.add('swapping');
+    if(b) b.classList.add('swapping');
+    
+    const tmp = work[op.i]; work[op.i] = work[op.j]; work[op.j] = tmp;
+    updateBarValue(op.i, work[op.i]); updateBarValue(op.j, work[op.j]);
+    explainText.textContent = `Swapped indices ${op.i} and ${op.j}: new values ${work[op.i]} and ${work[op.j]}.`;
+    indicesBox.textContent = `i=${op.i}, j=${op.j}`;
+    highlightPseudocodeForOp('swap', op);
+  } else if(op.type === 'overwrite'){
+    swaps++; swapCountEl.textContent = swaps;
+    work[op.index] = op.value;
+    updateBarValue(op.index, op.value);
+    explainText.textContent = `Wrote value ${op.value} at index ${op.index}.`;
+    indicesBox.textContent = `index=${op.index}`;
+    highlightPseudocodeForOp('overwrite', op);
+  } else if(op.type === 'markSorted'){
+    const a = bars[op.i]; if(a) a.classList.add('sorted');
+    explainText.textContent = `Index ${op.i} is now in its final sorted position.`;
+    indicesBox.textContent = `index=${op.i}`;
+    highlightPseudocodeForOp('markSorted', op);
+  } else if(op.type === 'info'){
+    explainText.textContent = op.text;
+    indicesBox.textContent = '-';
+    highlightPseudocode(null);
+  }
+
+  if(stepIndex >= steps.length){
+    statusEl.textContent = 'Completed'; isPlaying = false; startBtn.disabled = false; pauseBtn.disabled = true;
+  }
+}
+
+
+function runOneStepBack(initialArray){
+  if(stepIndex <= 0) return;
+ 
+  const arr = initialArray.slice();
+ 
+  renderBars(arr);
+ 
+  comparisons = 0; swaps = 0;
+  compCountEl.textContent = '0'; swapCountEl.textContent = '0';
+ 
+  const applyUntil = stepIndex - 1;
+  for(let s=0; s<applyUntil; s++){
+    const op = steps[s];
+    if(op.type === 'compare') comparisons++;
+    else if(op.type === 'swap'){ swaps++; const tmp=arr[op.i]; arr[op.i]=arr[op.j]; arr[op.j]=tmp; }
+    else if(op.type === 'overwrite'){ swaps++; arr[op.index] = op.value; }
+    else if(op.type === 'markSorted'){ /* styling applied after render */ }
+  }
+ 
+  renderBars(arr);
+  
+  for(let s=0;s<applyUntil;s++){
+    const op = steps[s];
+    if(op.type === 'markSorted'){
+      const el = barsEl.children[op.i];
+      if(el) el.classList.add('sorted');
+    }
+  }
+  stepIndex = applyUntil;
+  stepIndexEl.textContent = stepIndex;
+  totalStepsEl.textContent = steps.length;
+  compCountEl.textContent = comparisons;
+  swapCountEl.textContent = swaps;
+  explainText.textContent = `Stepped back to step ${stepIndex}.`;
+  indicesBox.textContent = '-';
+  highlightPseudocode(null);
+}
+
+function updateBarValue(index, value){
+  const bars = barsEl.children;
+  if(index < 0 || index >= bars.length) return;
+  const b = bars[index];
+ 
+  const absVals = baseArray.map(x=>Math.abs(x));
+  const maxVal = absVals.length ? Math.max(...absVals) : 1;
+  const scale = maxVal === 0 ? 1 : ( (barsEl.clientHeight - 20) / maxVal );
+  const h = clamp(Math.abs(value) * scale, 6, barsEl.clientHeight - 10);
+  b.style.height = h + 'px';
+  const lbl = b.querySelector('.num');
+  if(lbl) lbl.textContent = value;
+}
+
+function renderPseudocodeFor(algo){
+  const lines = PSEUDOCODE[algo] || ["No pseudocode available."];
+  pseudocodeBox.innerHTML = lines.map((l,idx)=>`<div class="pc-line" data-line="${idx}">${l}</div>`).join('');
+}
+function highlightPseudocode(lineIdx){
+  const lines = pseudocodeBox.querySelectorAll('.pc-line');
+  lines.forEach((el,idx)=> el.classList.toggle('active', idx === lineIdx));
+}
+function highlightPseudocodeForOp(opType, op){
+  
+  const algo = algoSelect.value;
+  const map = {
+    bubble: { compare:2, swap:3, markSorted:5 },
+    selection: { compare:2, swap:4, markSorted:5 },
+    insertion: { compare:3, overwrite:4, markSorted:6 },
+    merge: { compare:4, overwrite:5 },
+    quick: { compare:4, swap:5 },
+    heap: { compare:0, swap:2 },
+    shell: { compare:4, overwrite:6 },
+    counting: { overwrite:2 },
+    radix: { overwrite:2 }
+  };
+  const line = (map[algo] && map[algo][opType])!==undefined ? map[algo][opType] : null;
+  highlightPseudocode(line);
+}
+
+algoSelect.addEventListener('change', ()=>{
+  complexityBox.textContent = COMPLEX[algoSelect.value] || 'Select algorithm to see complexity.';
+  renderPseudocodeFor(algoSelect.value);
+  resetState();
+});
+
+setBtn.addEventListener('click', ()=>{
+  const raw = userArrayInp.value.trim();
+  if(!raw) return alert('Enter comma-separated numbers.');
+  const parts = raw.split(',').map(s=>s.trim()).filter(s=>s!=='');
+  const vals = parts.map(s=>Number(s));
+  if(vals.some(x=>Number.isNaN(x))) return alert('Please enter valid numbers only.');
+  if(vals.length > 150 && !confirm('Large arrays >150 may be slow. Continue?')) return;
+  baseArray = vals.slice();
+  renderBars(baseArray);
+  resetState();
+});
+
+randBtn.addEventListener('click', ()=>{
+  let n = Number(sizeInp.value) || 30; n = clamp(n, 5, 150);
+  baseArray = Array.from({length:n}, ()=>Math.floor(Math.random()*200) + 1);
+  renderBars(baseArray);
+  resetState();
+});
+
+startBtn.addEventListener('click', async ()=>{
+  if(baseArray.length === 0) return alert('Set or generate an array first.');
+  const alg = algoSelect.value || 'bubble';
+  if((alg === 'counting' || alg === 'radix') && Math.min(...baseArray) < 0){
+    return alert('Counting and Radix require non-negative integers. Remove negatives or choose another algorithm.');
+  }
+  resetState();
+  try{
+    generateStepsForAlgo(alg, baseArray);
+  } catch(err){
+    alert('Error generating steps: ' + err.message); return;
+  }
+  renderBars(baseArray);
+  totalStepsEl.textContent = steps.length;
+ 
+  autoPlay = autoToggle.checked;
+  if(autoPlay) await playStepsAuto(baseArray.slice());
+  else { isPlaying = true; await runOneStepForward(baseArray.slice()); }
+});
+
+pauseBtn.addEventListener('click', ()=>{
+  if(!isPlaying) return;
+  isPaused = !isPaused;
+  pauseBtn.textContent = isPaused ? 'Resume' : 'Pause';
+  statusEl.textContent = isPaused ? 'Paused' : 'Sorting';
+});
+
+stepFwdBtn.addEventListener('click', async ()=>{
+  if(steps.length === 0){
+    // first, generate steps if not yet generated
+    if(baseArray.length === 0) return alert('Set or generate an array first.');
+    try{ generateStepsForAlgo(algoSelect.value, baseArray); } catch(e){ alert(e.message); return; }
+    renderBars(baseArray);
+    totalStepsEl.textContent = steps.length;
+  }
+  
+  if(!window._workForStepping) window._workForStepping = baseArray.slice();
+  await runOneStepForward(window._workForStepping);
+});
+
+stepBackBtn.addEventListener('click', ()=>{
+  if(steps.length === 0){ explainText.textContent = 'Nothing to step back.'; return; }
+  runOneStepBack(baseArray);
+  // reset the workForStepping to match restored state
+  window._workForStepping = null;
+});
+
+resetBtn.addEventListener('click', ()=>{
+  isPlaying = false; isPaused = false;
+  resetState();
+  renderBars(baseArray);
+  window._workForStepping = null;
+});
+
+downloadBtn.addEventListener('click', ()=>{
+  const blob = new Blob([document.documentElement.outerHTML], {type:'text/html'});
+  const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href=url; a.download='sorting_visualizer.html'; a.click(); URL.revokeObjectURL(url);
+});
+
+themeBtn.addEventListener('click', ()=>{ document.body.classList.toggle('light'); });
+
+speedRange.addEventListener('input', ()=>{
+  ANIMATION_DELAY = Number(speedRange.value);
+  speedLabel.textContent = `Delay: ${ANIMATION_DELAY}ms`;
+});
+
+autoToggle.addEventListener('change', ()=>{ autoPlay = autoToggle.checked; });
+
+(function init(){
+  renderPseudocodeFor(algoSelect.value);
+  baseArray = [50,20,80,10,65,33,77,5,90,40];
+  renderBars(baseArray);
+  resetState();
+  complexityBox.textContent = COMPLEX[algoSelect.value] || '';
+  speedLabel.textContent = `Delay: ${ANIMATION_DELAY}ms`;
+})();
+
+window.addEventListener('resize', ()=>{ if(baseArray.length) renderBars(baseArray); });
+
+</script>
+</body>
+</html>
